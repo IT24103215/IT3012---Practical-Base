@@ -1,7 +1,7 @@
 # visual_grid_game.py
 import random
 import tkinter as tk
-from agent import SimpleReflexAgent, ModelBasedAgent
+from agent import SimpleReflexAgent, ModelBasedAgent, SearchAgent
 
 
 class VisualGridHuntGame:
@@ -74,7 +74,10 @@ class VisualGridHuntGame:
             'wall_right': (self.agent_pos[0]+1, self.agent_pos[1]) in self.walls,
             'wall_up': (self.agent_pos[0], self.agent_pos[1]+1) in self.walls,
             'wall_down': (self.agent_pos[0], self.agent_pos[1]-1) in self.walls,
-        }
+            'grid_size': (self.width, self.height),
+            'walls': (self.walls),
+            'all_food': (self.food_positions)
+            }
 
     def execute_action(self, action: str):
         self.steps += 1
@@ -159,8 +162,12 @@ class GridGameGUI:
 
         self.draw_grid()
 
-        #self.agent = SimpleReflexAgent() #L02
-        self.agent = ModelBasedAgent() #L03
+        # Previous agents
+        # self.agent = SimpleReflexAgent()
+        # self.agent = ModelBasedAgent()
+
+        # Practical 03 Search Agent
+        self.agent = SearchAgent()
 
     def draw_grid(self):
         self.canvas.delete("all")
