@@ -2,6 +2,7 @@
 import random
 from collections import deque
 import heapq
+import math
 
 class GreedyGridAgent:
     """A simple agent that tries to move around systematically to clear the grid."""
@@ -157,7 +158,32 @@ class SearchAgent:
         self.plan = []
 
         # Change this to 'BFS', 'DFS', or 'UCS' to compare algorithms
-        self.active_algo = 'DFS'
+        self.active_algo = 'AStar'
+        
+    def manhattan_distance(self, pos, goal):
+       
+        # Calculate Manhattan Distance between two grid positions.
+        
+
+        x1, y1 = pos
+        x2, y2 = goal
+
+        return abs(x1 - x2) + abs(y1 - y2)  
+    
+    def euclidean_distance(self, pos, goal):
+        """
+        Calculate straight-line distance between two grid positions.
+        """
+
+        x1, y1 = pos
+        x2, y2 = goal
+
+        return math.sqrt(
+            (x1 - x2) ** 2 +
+            (y1 - y2) ** 2
+        )
+          
+
 
     def _get_neighbors(self, position, walls, grid_size):
         """
@@ -357,6 +383,132 @@ class SearchAgent:
                     )
 
         return None
+    
+    
+    def astar_search(
+            self,
+            start_pos,
+            goal_pos,
+            walls,
+            grid_size,
+            heuristic_type='manhattan'):
+        """
+        A* Search uses:
+
+            f(n) = g(n) + h(n)
+
+        g(n) = actual path cost so far
+        h(n) = estimated cost to the goal
+        """
+
+        # If we are already at the goal, no actions are required
+        if start_pos == goal_pos:
+            return []
+
+
+        # Choose which heuristic A* should use
+
+
+        if heuristic_type == 'manhattan':
+            heuristic = self.manhattan_distance
+
+        elif heuristic_type == 'euclidean':
+            heuristic = self.euclidean_distance
+
+        else:
+            raise ValueError(
+                f"Unknown heuristic type: {heuristic_type}"
+            )
+
+        # ---------------------------------------------------------
+        # Create the priority queue
+        #
+        # Each item:
+        # (f_cost, g_cost, current_position, path_taken)
+        # ---------------------------------------------------------
+
+        frontier = []
+
+        # Starting node:
+        # g(n) = 0
+        # h(n) = heuristic from start to goal
+        # f(n) = g(n) + h(n)
+
+        g_start = 0
+        h_start = heuristic(start_pos, goal_pos)
+        f_start = g_start + h_start
+
+        heapq.heappush(
+            frontier,
+            (f_start, g_start, start_pos, [])
+        )
+
+        # Stores states already explored
+        reached_states = set()
+
+        # A* main loop
+
+        while frontier:
+
+            # Get the node with the smallest f(n)
+            f_cost, g_cost, current_pos, path_taken = heapq.heappop(
+                frontier
+            )
+
+            # Skip if this state has already been processed
+            if current_pos in reached_states:
+                continue
+
+            # Goal test
+            if current_pos == goal_pos:
+                return path_taken
+
+            # Mark this state as explored
+            reached_states.add(current_pos)
+
+            # -----------------------------------------------------
+            # Expand neighboring states
+            # -----------------------------------------------------
+
+            for action, next_pos in self._get_neighbors(
+                    current_pos,
+                    walls,
+                    grid_size):
+
+                # Ignore already explored states
+                if next_pos in reached_states:
+                    continue
+
+                # Each movement costs 1
+                g_new = g_cost + 1
+
+                # Estimate remaining distance
+                h_new = heuristic(
+                    next_pos,
+                    goal_pos
+                )
+
+                # A* evaluation function
+                f_new = g_new + h_new
+
+                # Add this action to the path
+                new_path = path_taken + [action]
+
+                # Add neighbor to priority queue
+                heapq.heappush(
+                    frontier,
+                    (
+                        f_new,
+                        g_new,
+                        next_pos,
+                        new_path
+                    )
+                )
+
+        # No path exists
+        return None
+    
+    
 
     # PLANNING + ACTION EXECUTION
 
@@ -416,6 +568,16 @@ class SearchAgent:
                     target,
                     walls,
                     grid_size
+                ) or []
+                
+            elif self.active_algo == 'AStar':
+
+                self.plan = self.astar_search(
+                    agent_pos,
+                    target,
+                    walls,
+                    grid_size,
+                    heuristic_type='manhattan'
                 ) or []
 
             else:
